@@ -24,16 +24,17 @@ public class GravitySim
         SunEarthMoon();
     }
 
+    //fairly stable setup
     public void SunEarthMoon()
     {
         bodies = new();
-        PhysicsBody sun = new(1000, 10, Vector2.zero, Vector2.zero);
-        PhysicsBody earth = new(10, 1, new Vector2(50, 0), new Vector2(-2, -15));
-        PhysicsBody moon = new(1, 0.2f, new Vector2(55, 0), new Vector2(0, 0));
+        PhysicsBody sun = new(2000, 10, Vector2.zero, Vector2.zero);
+        PhysicsBody earth = new(10, 1, new Vector2(50, 0), new Vector2(-2, -20));
+        PhysicsBody moon = new(1, 0.2f, new Vector2(55, 0), new Vector2(-2, -23));
 
         bodies.Add(sun);
         bodies.Add(earth);
-        //bodies.Add(moon);
+        bodies.Add(moon);
     }
 
     public void Tick(float deltaTime)
