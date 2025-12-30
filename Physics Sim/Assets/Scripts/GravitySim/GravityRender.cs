@@ -21,6 +21,17 @@ public class GravityRender
 
     public void Update(List<PhysicsBody> bodies)
     {
+        //todo fix this
+        //either obj pool or stateless rendering
+        if (bodies.Count != bodyObjects.Count)
+        {
+            for (int i = 0; i < bodyObjects.Count; i++)
+            {
+                GameObject.Destroy(bodyObjects[i]);
+            }
+            Initialize(bodies);
+        }
+
         for (int i = 0; i < bodies.Count; i++)
         {
             bodyObjects[i].transform.position = new Vector3(bodies[i].position.x, 0, bodies[i].position.y);

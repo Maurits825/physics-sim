@@ -14,14 +14,8 @@ public class GravitySim
         //TODO maybe in constructor?
         simProperties = props;
 
-        //bodies = new();
-        //for (int i = 0; i < totalBodies; i++)
-        //{
-        //    PhysicsBody body = new(10, 1, Vector2.zero, Vector2.zero);
-        //    bodies.Add(body);
-        //}
-
-        SunEarthMoon();
+        //SunEarthMoon();
+        RandomSetup(30);
     }
 
     //fairly stable setup
@@ -35,6 +29,29 @@ public class GravitySim
         bodies.Add(sun);
         bodies.Add(earth);
         bodies.Add(moon);
+    }
+
+    public void RandomSetup(int total)
+    {
+        bodies = new();
+        float middleMass = 2000f;
+        for (int i = 0; i < total; i++)
+        {
+            float mass = Random.Range(0.5f, 7f);
+            Vector2 pos = Random.insideUnitCircle * 150f;
+            //veloctiy to orbit
+            Vector2 velocity = Mathf.Sqrt(
+                simProperties.gravitationalConstant * middleMass / pos.magnitude
+                ) * RotateVector2(pos.normalized, Mathf.PI / 2);
+            PhysicsBody body = new(mass, mass * 0.5f, pos, velocity);
+
+            bodies.Add(body);
+        }
+
+        //have a mass in the middle
+        //so the masses orbit that?
+        PhysicsBody middle = new(middleMass, 15f, Vector2.zero, Vector2.zero);
+        bodies.Add(middle);
     }
 
     public void Tick(float deltaTime)
@@ -77,6 +94,8 @@ public class GravitySim
         {
             body.position = body.nextPosition;
         }
+
+        UpdateBodyCollisions(bodies);
     }
 
     public Vector2 GetDeltaVelocity(PhysicsBody b1, PhysicsBody b2)
@@ -88,6 +107,45 @@ public class GravitySim
 
         Vector2 deltaV = acceleration * simProperties.timeStep;
         return deltaV;
+    }
+
+    public Vector2 RotateVector2(Vector2 v, float thetaRad)
+    {
+        return new Vector2(
+            v.x * Mathf.Cos(thetaRad) - v.y * Mathf.Sin(thetaRad),
+            v.x * Mathf.Sin(thetaRad) + v.y * Mathf.Cos(thetaRad)
+        );
+    }
+
+    public void UpdateBodyCollisions(List<PhysicsBody> bodies)
+    {
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            PhysicsBody currentBody = bodies[i];
+            for (int o = 0; o < bodies.Count; o++)
+            {
+                if (i == o) continue;
+
+
+                PhysicsBody otherBody = bodies[o];
+                float distance = Vector2.Distance(currentBody.position, otherBody.position);
+                if (distance <= (0.6f * (currentBody.radius + otherBody.radius)))
+                {
+                    float totalMass = currentBody.mass + otherBody.mass;
+
+                    currentBody.velocity = (currentBody.velocity * currentBody.mass + otherBody.velocity * otherBody.mass) / totalMass;
+                    currentBody.position =(currentBody.position * currentBody.mass + otherBody.position * otherBody.mass) / totalMass;
+
+                    currentBody.mass = totalMass;
+                    currentBody.radius = Mathf.Sqrt(Mathf.Pow(currentBody.radius, 2) + Mathf.Pow(otherBody.radius, 2));
+                    bodies.RemoveAt(o);
+
+                    //just exit for now, fix later if multi collisions happen
+                    //well have to sort out the list mutating
+                    return;
+                }
+            }
+        }
     }
 }
 
