@@ -15,7 +15,7 @@ public class GravitySim
         simProperties = props;
 
         //SunEarthMoon();
-        RandomSetup(30);
+        RandomSetup(100);
     }
 
     //fairly stable setup
@@ -71,6 +71,7 @@ public class GravitySim
                 totalDeltaTime -= tickPerDeltaTime;
 
                 UpdatePhysicsBodies(bodies);
+                UpdateBodyCollisions(bodies);
             }
         }
     }
@@ -94,8 +95,6 @@ public class GravitySim
         {
             body.position = body.nextPosition;
         }
-
-        UpdateBodyCollisions(bodies);
     }
 
     public Vector2 GetDeltaVelocity(PhysicsBody b1, PhysicsBody b2)

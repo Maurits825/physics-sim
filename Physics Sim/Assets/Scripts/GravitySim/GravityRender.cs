@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -21,20 +20,16 @@ public class GravityRender
 
     public void Update(List<PhysicsBody> bodies)
     {
-        //todo fix this
-        //either obj pool or stateless rendering
-        if (bodies.Count != bodyObjects.Count)
-        {
-            for (int i = 0; i < bodyObjects.Count; i++)
-            {
-                GameObject.Destroy(bodyObjects[i]);
-            }
-            Initialize(bodies);
-        }
-
         for (int i = 0; i < bodies.Count; i++)
         {
-            bodyObjects[i].transform.position = new Vector3(bodies[i].position.x, 0, bodies[i].position.y);
+            PhysicsBody body = bodies[i];
+            bodyObjects[i].transform.position = new Vector3(body.position.x, 0, body.position.y);
+            bodyObjects[i].transform.localScale = 2f * body.radius * Vector3.one;
+        }
+
+        for (int i = bodies.Count; i < bodyObjects.Count; i++)
+        {
+            bodyObjects[i].SetActive(false);
         }
     }
 }
