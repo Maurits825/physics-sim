@@ -13,9 +13,11 @@ public class GravitySim
     {
         //TODO maybe in constructor?
         simProperties = props;
+        bodies = new();
 
         //SunEarthMoon();
-        RandomSetup(100);
+        RandomSetup(200, Vector2.one * -150f, 200f);
+        RandomSetup(200, Vector2.one * 150f, 200f, 1);
     }
 
     //fairly stable setup
@@ -31,18 +33,18 @@ public class GravitySim
         bodies.Add(moon);
     }
 
-    public void RandomSetup(int total)
+    public void RandomSetup(int total, Vector2 center, float radius, float clockwise = 1)
     {
-        bodies = new();
         float middleMass = 2000f;
         for (int i = 0; i < total; i++)
         {
             float mass = Random.Range(0.5f, 7f);
-            Vector2 pos = Random.insideUnitCircle * 150f;
+            Vector2 pos = Random.insideUnitCircle * radius + center;
+            Vector2 relativePos = pos - center;
             //veloctiy to orbit
             Vector2 velocity = Mathf.Sqrt(
-                simProperties.gravitationalConstant * middleMass / pos.magnitude
-                ) * RotateVector2(pos.normalized, Mathf.PI / 2);
+                simProperties.gravitationalConstant * middleMass / relativePos.magnitude
+                ) * RotateVector2(relativePos.normalized, clockwise * Mathf.PI / 2);
             PhysicsBody body = new(mass, mass * 0.5f, pos, velocity);
 
             bodies.Add(body);
@@ -50,7 +52,7 @@ public class GravitySim
 
         //have a mass in the middle
         //so the masses orbit that?
-        PhysicsBody middle = new(middleMass, 15f, Vector2.zero, Vector2.zero);
+        PhysicsBody middle = new(middleMass, 15f, center, Vector2.zero);
         bodies.Add(middle);
     }
 
@@ -70,7 +72,7 @@ public class GravitySim
             {
                 totalDeltaTime -= tickPerDeltaTime;
 
-                UpdatePhysicsBodies(bodies);
+                UpdatePhysicsBodiesFast(bodies);
                 UpdateBodyCollisions(bodies);
             }
         }
@@ -89,6 +91,36 @@ public class GravitySim
             }
 
             currentBody.nextPosition = currentBody.position + currentBody.velocity * simProperties.timeStep;
+        }
+
+        foreach (var body in bodies)
+        {
+            body.position = body.nextPosition;
+        }
+    }
+
+    public void UpdatePhysicsBodiesFast(List<PhysicsBody> bodies)
+    {
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            PhysicsBody b1 = bodies[i];
+            for (int o = i + 1; o < bodies.Count; o++)
+            {
+                PhysicsBody b2 = bodies[o];
+
+                Vector2 posDiff = b2.position - b1.position;
+                float distance = posDiff.sqrMagnitude;
+                Vector2 direction = posDiff.normalized;
+                float force = simProperties.timeStep * simProperties.gravitationalConstant * (b1.mass * b2.mass / distance);
+
+                Vector2 dv1 = force / b1.mass * direction;
+                Vector2 dv2 = force / b2.mass * -direction;
+
+                b1.velocity += dv1;
+                b2.velocity += dv2;
+            }
+
+            b1.nextPosition = b1.position + b1.velocity * simProperties.timeStep;
         }
 
         foreach (var body in bodies)
@@ -133,7 +165,7 @@ public class GravitySim
                     float totalMass = currentBody.mass + otherBody.mass;
 
                     currentBody.velocity = (currentBody.velocity * currentBody.mass + otherBody.velocity * otherBody.mass) / totalMass;
-                    currentBody.position =(currentBody.position * currentBody.mass + otherBody.position * otherBody.mass) / totalMass;
+                    currentBody.position = (currentBody.position * currentBody.mass + otherBody.position * otherBody.mass) / totalMass;
 
                     currentBody.mass = totalMass;
                     currentBody.radius = Mathf.Sqrt(Mathf.Pow(currentBody.radius, 2) + Mathf.Pow(otherBody.radius, 2));
