@@ -63,10 +63,15 @@ public class GravitySim
             return;
         }
 
+        //TODO have some metric on avg time per tick
+        //x ticks in last 10 sec -> 1 tick = xms
+
+        //todo doesnt total ticks or something make more sense?
         totalDeltaTime += deltaTime;
         float tickPerDeltaTime = simProperties.timeStep / simProperties.gameSpeed;
+        //like ticksToCalc += tickPerTime
 
-        if (totalDeltaTime >= tickPerDeltaTime)
+        if (totalDeltaTime >= tickPerDeltaTime) //TODO remove?
         {
             while (totalDeltaTime >= tickPerDeltaTime)
             {
